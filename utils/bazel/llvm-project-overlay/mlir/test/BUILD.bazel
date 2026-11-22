@@ -32,9 +32,15 @@ lit_expand_template(
     substitutions = {
         # MLIR_BINARY_DIR is a string-literal substitution: the entire
         # `r"@MLIR_BINARY_DIR@"` (including its surrounding quotes and raw prefix)
-        # is replaced with a Python expression that reads the per-test undeclared
-        # outputs directory at lit-load time.
-        "r\"@MLIR_BINARY_DIR@\"": "os.environ[\"TEST_UNDECLARED_OUTPUTS_DIR\"]",
+        # is replaced with a Python expression evaluated at lit-load time. lit
+        # runs every RUN line with cwd = <exec root>/<test dir>, and the exec root
+        # derives from MLIR_BINARY_DIR. TEST_UNDECLARED_OUTPUTS_DIR already
+        # contains the test's full path, so the test directory ends up in that
+        # cwd twice; for Dialect/Bufferization/Transforms/
+        # OwnershipBasedBufferDeallocation that exceeds the 258-character limit
+        # CreateProcessW puts on a working directory and every test there fails
+        # on Windows. TEST_TMPDIR is a short per-test directory.
+        "r\"@MLIR_BINARY_DIR@\"": "os.environ[\"TEST_TMPDIR\"]",
         "@BUILD_SHARED_LIBS@": "1",
         "@ENABLE_ASSERTIONS@": "1",
         "@ENABLE_SHARED@": "1",
